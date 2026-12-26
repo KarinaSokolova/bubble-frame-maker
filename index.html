@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubble Frame Maker</title>
+<meta name="description" content="Design a 3D-printable bubble frame for ACEO cards, photos and postcards, then download it ready for Bambu Studio.">
+<style>
+:root{
+  --bg:#f4f1ec; --panel:#fffdf9; --ink:#2b2622; --muted:#7a7068; --line:#e4ddd3;
+  --accent:#3f6e8c; --accent-ink:#fff; --warn:#a4532c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:18px;margin:0;font-weight:650}
+header .sub{color:var(--muted)}
+main{display:grid;grid-template-columns:290px 1fr 300px;height:calc(100vh - 50px);min-height:560px}
+aside{overflow:auto;padding:14px 16px 28px;background:var(--panel);border-right:1px solid var(--line)}
+aside.right{border-right:0;border-left:1px solid var(--line)}
+section{margin-bottom:18px}
+section h2{font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin:4px 0 10px;font-weight:650}
+.field{margin:12px 0}
+.field > label, .field > .lab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;color:#3d3631;font-weight:550}
+.field output{color:var(--muted);font-weight:400;font-size:12px}
+.ends{display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px;margin-top:1px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff;color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:100%}
+.seg button{flex:1;border:0;background:#fff;padding:7px 4px;font:inherit;color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+button.big{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:600 14px system-ui;cursor:pointer;margin:4px 0}
+button.big:disabled{opacity:.5;cursor:default}
+button.ghost{width:100%;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;cursor:pointer;margin:4px 0}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.colors{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.colors button{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.colors button.on{box-shadow:0 0 0 2px var(--accent)}
+.colors label.pick{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;cursor:pointer}
+.colors input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;cursor:pointer}
+#stage{position:relative;overflow:hidden;background:#efeae3}
+#view{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#view:active{cursor:grabbing}
+#busy{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(43,38,34,.82);color:#fff;padding:5px 12px;border-radius:20px;font-size:12.5px;display:none}
+#infobar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#infobar span{background:rgba(255,253,249,.94);border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:12.5px}
+aside .about ul{padding-left:17px;margin:6px 0;font-size:13px;line-height:1.45}
+aside .about li{margin-bottom:4px}
+#infobar span.warn{color:var(--warn)}
+#views{position:absolute;top:12px;right:12px;display:flex;gap:5px}
+#views button{border:1px solid var(--line);background:rgba(255,253,249,.94);border-radius:7px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+#dragHint{position:absolute;top:14px;left:14px;color:var(--muted);font-size:12px}
+details{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:#fff;margin-top:10px}
+details summary{cursor:pointer;font-weight:600}
+details ol{padding-left:18px;margin:8px 0 2px}
+details li{margin:4px 0}
+.sep{height:1px;background:var(--line);margin:14px 0}
+@media (max-width:980px){
+  main{grid-template-columns:1fr;height:auto}
+  #stage{height:62vh;order:-1}
+  aside{border:0;border-top:1px solid var(--line)}
+}
+
+#thanks{position:fixed;inset:0;background:rgba(43,38,34,.35);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#thanks .box{background:var(--panel);border-radius:14px;padding:22px 24px 18px;max-width:360px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.18);text-align:center;position:relative}
+#thanks h3{margin:0 0 12px;font-size:18px}
+#thanks p{margin:8px 0}
+#thanks a{color:var(--accent);font-weight:600;text-decoration:none}
+#thanks a:hover{text-decoration:underline}
+#thanks .coffee{margin:16px 0 10px;color:var(--muted)}
+#thanks .coffee-btn{display:block;width:max-content;margin:0 auto 4px}
+#thanks .coffee-btn img{display:block;height:47px;width:auto}
+#thanks .coffee-btn:hover{text-decoration:none}
+#thanks .x{position:absolute;top:8px;right:10px;border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer}
+footer{position:fixed;left:0;bottom:0;width:289px;box-sizing:border-box;background:var(--panel);border-top:1px solid var(--line);padding:5px 16px;font-size:12px;color:var(--muted)}
+footer a{color:var(--muted)}
+aside.left{padding-bottom:44px}
+@media (max-width:980px){footer{position:static;width:auto;border:0;background:none;padding:10px 16px 18px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bubble Frame Maker</h1><span class="sub">a soap-bubble frame for your ACEO, photo or postcard, ready to 3D print</span>
+</header>
+<main>
+<aside class="left">
+  <section>
+    <h2>1 · Your picture</h2>
+    <div class="field"><div class="lab">Picture size</div><select id="format"></select></div>
+    <div class="field"><div class="lab">Orientation</div><div class="seg" id="orientation"><button data-v="portrait" class="on">Portrait</button><button data-v="landscape">Landscape</button></div></div>
+    <div class="field">
+      <div class="lab">See it with your own picture</div>
+      <button class="ghost" id="cardImgBtn">Add your image to the frame…</button><input type="file" id="cardImg" accept="image/*" hidden>
+      <button class="ghost" id="cardImgClear" style="display:none">Remove my image</button>
+      <p class="hint">Only for the preview: your image stays on your device and is never uploaded.</p>
+    </div>
+  </section>
+  <section>
+    <h2>2 · Frame</h2>
+    <div class="field"><label for="width">Frame width <output></output></label><input type="range" id="width" min="8" max="30" step="0.5"><div class="ends"><span>narrow</span><span>wide</span></div></div>
+    <div class="field"><div class="lab">Colour (preview only)</div>
+      <div class="colors" id="colors">
+        <button data-c="#efebe4" title="White" class="on" style="background:#efebe4"></button>
+        <button data-c="#6b4529" title="Brown" style="background:#6b4529"></button>
+        <button data-c="#c9a24a" title="Gold" style="background:#c9a24a"></button>
+        <label class="pick" title="Any colour"><input type="color" id="colorPick" value="#bcd7ea">other</label>
+      </div>
+      <p class="hint">Print it in the filament colour you like, the file is the same.</p>
+    </div>
+  </section>
+  <div class="sep"></div>
+  <section class="about">
+    <h2>How the frame works</h2>
+    <ul>
+      <li><b>Slide-in frame:</b> your picture slides in from the top, between the frame and the back plate.</li>
+      <li><b>Easy print:</b> two pieces, frame and back, both flat on the bed with no supports.</li>
+      <li><b>Back plate:</b> clips on with small pegs that fit into holes in the frame. Add a drop of glue for extra security.</li>
+      <li><b>Ready to hang:</b> a notch on the back for a small nail.</li>
+    </ul>
+    <p class="hint">In the preview the back plate is shown pulled out a little behind the frame. Turn it with "Angle" or "Back".</p>
+  </section>
+</aside>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div id="dragHint">Drag to turn · scroll to zoom</div>
+  <div id="views"><button data-view="front">Front</button><button data-view="angle">Angle</button><button data-view="back">Back</button></div>
+  <div id="busy">Building…</div>
+  <div id="infobar"></div>
+</div>
+<aside class="right">
+  <section>
+    <h2>3 · Bubbles</h2>
+    <button class="big" id="random">🎲 New random frame</button>
+    <p class="hint">Same style, a new arrangement of bubbles. Click until you love it.</p>
+    <div class="field"><label for="size">Bubble size</label><input type="range" id="size" min="2.5" max="8" step="0.1"><div class="ends"><span>small</span><span>large</span></div></div>
+    <div class="field"><label for="variety">Size mix</label><input type="range" id="variety" min="1.2" max="3.5" step="0.05"><div class="ends"><span>all alike</span><span>very varied</span></div></div>
+    <div class="field"><label for="roundness">Bubble shape</label><input type="range" id="roundness" min="0.4" max="1" step="0.05"><div class="ends"><span>flatter</span><span>rounder</span></div></div>
+    <div class="field"><label for="spacing">Melted together</label><input type="range" id="spacing" min="0.55" max="1" step="0.01"><div class="ends"><span>merged</span><span>separate</span></div></div>
+    <div class="field"><label for="pile">Extra bubbles on top</label><input type="range" id="pile" min="0" max="1" step="0.05"><div class="ends"><span>none</span><span>lots</span></div></div>
+    <div class="field"><div class="lab">Symmetry</div><div class="seg" id="symmetry"><button data-v="none">None</button><button data-v="mirror">Mirror</button><button data-v="quad" class="on">4-way</button></div></div>
+    <div class="field"><div class="lab">Edge around the picture</div><div class="seg" id="innerEdge"><button data-v="clean">Straight</button><button data-v="bubbly" class="on">Bubbly</button></div></div>
+    <button class="ghost" id="reset">Back to the original design</button>
+  </section>
+  <div class="sep"></div>
+  <section>
+    <h2>4 · Download</h2>
+    <button class="big" id="download">Download 3MF for Bambu Studio</button>
+    <p class="hint" id="dlHint">Frame + back plate on one plate, with the print profile included (Bambu Lab A1, PLA, 0.12 mm layers, fuzzy skin). It also opens in other slicers.</p>
+    <details>
+      <summary>How to print and assemble</summary>
+      <ol>
+        <li>Open the 3MF in Bambu Studio and print as it is: both parts lie flat, no supports needed.</li>
+        <li>Turn the frame face down and press the back plate onto it, slot side down: the pegs click into the holes (add a drop of glue if you like).</li>
+        <li>Slide your card or photo in from the top, between the plate and the frame. To change it, push it up with your thumb through the window.</li>
+        <li>Hang it on a small nail with the notch on the back, or stand it on a little easel.</li>
+      </ol>
+    </details>
+    <details id="licence">
+      <summary>Licence: what you can do with your frame</summary>
+      <ul style="padding-left:18px;margin:8px 0 2px">
+        <li><b>Print it for yourself</b> or as a gift: yes, as many as you like.</li>
+        <li><b>Share a frame you made with this tool:</b> on MakerWorld only, crediting Karina and linking to this page.</li>
+        <li><b>Sell the prints</b> or the files: not without a commercial licence. Contact me on Instagram.</li>
+        <li>Please don't re-upload this tool or its files elsewhere.</li>
+      </ul>
+    </details>
+  </section>
+</aside>
+</main>
+<footer id="credit"></footer>
+<div id="thanks" role="dialog" aria-modal="true" aria-labelledby="thanksTitle">
+  <div class="box">
+    <button class="x" id="thanksClose" aria-label="Close">×</button>
+    <h3 id="thanksTitle">🫧 Your frame is downloading!</h3>
+    <p id="thanksSub">New designs &amp; tools → <a id="subLink" target="_blank" rel="noopener">my Substack</a></p>
+    <p id="thanksInsta"><a id="instaLink" target="_blank" rel="noopener"></a> on Instagram · Printed it? Tag me!</p>
+    <p class="coffee">Glad you made one! If you'd like, you can buy me a coffee.</p>
+    <a class="coffee-btn" href="https://buymeacoffee.com/karinasokos" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" width="167" height="47"></a>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Bambu Lab A1 print profile (0.20mm Standard @BBL A1 + 0.12 mm layers; fuzzy skin added at export)
+const BF_PROFILE_BAMBU = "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";
+const BF_PROFILE_SNAP = "";
+// ===== Bubble frame core: pure geometry, no DOM =====
+// Coordinates: mm. Card centred near the origin, X right, Y up, Z out of the front.
+// Frame back = z 0 (flat on the bed); bubbles rise towards +z.
+
+const FORMATS = {
+  aceo:      { label: 'ACEO / ATC (63.5 × 88.9)', w: 63.5, h: 88.9 },
+  photo9x13: { label: 'Photo 9 × 13 cm', w: 89, h: 127 },
+  photo10x15:{ label: 'Photo 10 × 15 / 4 × 6 in', w: 101.6, h: 152.4 },
+  photo13x18:{ label: 'Photo 13 × 18 / 5 × 7 in', w: 127, h: 177.8 },
+  postcardA6:{ label: 'Postcard A6 (105 × 148)', w: 105, h: 148 },
+  postcardUS:{ label: 'Postcard US (4.25 × 6 in)', w: 108, h: 152.4 },
+  square10:  { label: 'Square 10 × 10 cm', w: 100, h: 100 },
+  custom:    { label: 'Custom size', w: 63.5, h: 88.9 },
+};
+
+const DEFAULTS = {
+  format: 'aceo', orientation: 'portrait', customW: 63.5, customH: 88.9,
+  cardOverlap: 1,      // how much the frame hides each card edge
+  slot: 1.3,             // card slot thickness
+  base: 2.6,             // flat frame thickness under the bubbles
+  width: 13.5,           // frame width from the card edge (mm)
+  seed: 19818,
+  count: 106,             // bubbles in the first layer
+  pile: 0,               // extra bubbles piled on top, as a share of the first layer
+  rMin: 3.2, rMax: 6.4,   // bubble radii
+  spread: 3,           // how far bubbles may poke out past the frame width (mm)
+  roundness: 1,          // how much each bubble puffs up above the band (0.3 flat … 1 full)
+  spacing: 0.71,         // 1 = bubbles just touch, lower = they squeeze into each other
+  gradient: 0.45,        // + bigger bubbles outside, − bigger near the card
+  symmetry: 'quad',      // none | mirror | quad
+  innerEdge: 'bubbly',   // clean | bubbly
+  innerOverlap: 3,     // bubbly: how far bubbles may reach over the card
+  pearls: false, pearlR: 3,
+  pegs: true, hanger: true,
+  back: 'plate',         // plate = sliding back plate | mesh = built-in perforated stitching panel
+  meshPitch: 2.1,        // stitching mesh: hole spacing (mm); holes are 60 % of it (2.1 → 1.26 mm, like the reference frame)
+  meshThick: 1.0,        // stitching mesh thickness (mm)
+  meshMargin: 1.5,       // solid border between the window edge and the first holes (mm)
+  segments: 0.2,         // facet size on the bubbles (mm): smaller = smoother, finer than the nozzle hides the facets
+};
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// distance from point to axis-aligned rect (0 inside)
+function distRect(x, y, r) {
+  const dx = Math.max(r.x0 - x, 0, x - r.x1), dy = Math.max(r.y0 - y, 0, y - r.y1);
+  return Math.hypot(dx, dy);
+}
+function insideRect(x, y, r) { return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1; }
+// signed: negative inside
+function sdRect(x, y, r) {
+  if (!insideRect(x, y, r)) return distRect(x, y, r);
+  return -Math.min(x - r.x0, r.x1 - x, y - r.y0, r.y1 - y);
+}
+
+function layout(p) {
+  const f = FORMATS[p.format] || FORMATS.aceo;
+  let W = p.format === 'custom' ? +p.customW : f.w, H = p.format === 'custom' ? +p.customH : f.h;
+  if (p.orientation === 'landscape') [W, H] = [Math.max(W, H), Math.min(W, H)];
+  else [W, H] = [Math.min(W, H), Math.max(W, H)];
+  const RIM = 3.5, PEG_R = 1.65, HOLE_R = 1.7, PEG_H = 1.7, HOLE_D = 1.8, BASEP = 1.4;   // pegs 3.3 mm × 1.7 mm (Karina's fit test 2026-11-20, tab 5); holes unchanged so new backs fit older frames
+  const px = W / 2 + 0.9;                // pocket half width (card + 1.8 mm)
+  const pb = -H / 2 - 0.4;               // pocket bottom (card rests here)
+  const PT = H / 2 + 2;                  // plate top edge (slot open above)
+  const plate = { x0: -px - RIM, x1: px + RIM, y0: pb - RIM, y1: PT };
+  const ov = +p.cardOverlap;
+  const win = { x0: -W / 2 + ov, x1: W / 2 - ov, y0: -H / 2 + ov, y1: H / 2 - ov };
+  const fw = Math.max(0, +p.width || 0);
+  if (p.back === 'mesh') {
+    // stitching mesh: no back plate, the band only has to frame the window
+    const zone = { x0: -W / 2 - fw, x1: W / 2 + fw, y0: -H / 2 - fw, y1: H / 2 + fw };
+    const band = { x0: Math.min(win.x0 - 3, zone.x0 + 3), x1: Math.max(win.x1 + 3, zone.x1 - 3),
+                   y0: Math.min(win.y0 - 3, zone.y0 + 3), y1: Math.max(win.y1 + 3, zone.y1 - 3) };
+    const room = band.y1 - win.y1;   // nail notch centred in the band above the window, if there is room
+    const hang = p.hanger && room >= 8 ? { x0: -5, x1: 5, y0: win.y1 + (room - 5) / 2, y1: win.y1 + (room + 5) / 2, d: 1.8 } : null;
+    return { W, H, RIM, PEG_R, HOLE_R, PEG_H, HOLE_D, BASEP, px, pb, PT, plate: null, win, band, zone, pegs: [], hang, mesh: true };
+  }
+  const hangH = p.hanger ? 8 : 0;
+  // zone = where the bubbles live; band = the hidden flat structure, a little smaller so bubbles cover its edge
+  const zone = { x0: Math.min(plate.x0 - 1.5, -W / 2 - fw), x1: Math.max(plate.x1 + 1.5, W / 2 + fw),
+                 y0: Math.min(plate.y0 - 1.5, -H / 2 - fw), y1: Math.max(plate.y1 + 1.5 + hangH, H / 2 + fw) };
+  const band = { x0: Math.min(plate.x0 - 1.5, zone.x0 + 3), x1: Math.max(plate.x1 + 1.5, zone.x1 - 3),
+                 y0: Math.min(plate.y0 - 1.5, zone.y0 + 3), y1: Math.max(plate.y1 + 1.5 + hangH, zone.y1 - 3) };
+  // pegs on the plate rims
+  const pegs = [];
+  if (p.pegs) {
+    const xs = px + RIM / 2, yA = pb + 8, yB = PT - 8;
+    const n = Math.max(2, Math.round((yB - yA) / 32) + 1);
+    for (let i = 0; i < n; i++) { const y = yA + (yB - yA) * i / (n - 1); pegs.push([-xs, y], [xs, y]); }
+    if (W > 40) pegs.push([-W / 4, pb - RIM / 2], [W / 4, pb - RIM / 2]);
+  }
+  const hang = p.hanger ? { x0: -5, x1: 5, y0: PT + 2.5, y1: PT + 7.5, d: 1.8 } : null;
+  return { W, H, RIM, PEG_R, HOLE_R, PEG_H, HOLE_D, BASEP, px, pb, PT, plate, win, band, zone, pegs, hang };
+}
+
+// Bubbles are spheres [x, y, zc, r]. Layer 1 sits on the band; the pile layer nests on top.
+function placeBubbles(p, L) {
+  const rnd = mulberry32((+p.seed * 2654435761) >>> 0 || 1);
+  const rMin = Math.min(+p.rMin, +p.rMax), rMax = Math.max(+p.rMin, +p.rMax);
+  const spread = Math.max(0, +p.spread), k = +p.spacing, g = +p.gradient;
+  const T = Math.max(2.6, +p.base), puff = +p.roundness;
+  const win = L.win, band = L.band, zone = L.zone;
+  const reach = Math.max(1, (zone.x1 - win.x1) + spread);
+  const inset = p.innerEdge === 'bubbly' ? +p.innerOverlap : null;
+  const sym = p.symmetry;
+  const out = [];
+  // the biggest bubble that fits across the frame band (otherwise "Largest" would change nothing)
+  const side = Math.min(zone.x1 - win.x1, win.x0 - zone.x0, zone.y1 - win.y1, win.y0 - zone.y0);
+  const rFit = 0.97 * (inset === null ? (side + spread) / 1.15 : (side + spread + inset) / 2);
+  const rHi = Math.max(0.5, Math.min(rMax, rFit)), rLo = Math.min(rMin, rHi);
+  // radius: log-uniform (lots of small bubbles, a few big ones), shifted by the gradient
+  const radius = (x, y, lo, hi) => {
+    const t = Math.min(1, Math.max(0, sdRect(x, y, win) / reach));
+    let u = rnd();
+    const bias = g >= 0 ? t : 1 - t;
+    u = Math.min(1, Math.max(0, u * (1 - Math.abs(g)) + Math.abs(g) * bias));
+    return lo * Math.pow(hi / lo, Math.pow(u, 0.9));
+  };
+  const copies = (x, y) => {
+    if (sym === 'mirror') return Math.abs(x) < 0.01 ? [[x, y]] : [[x, y], [-x, y]];
+    if (sym === 'quad') {
+      const c = [[x, y], [-x, y], [x, -y], [-x, -y]];
+      return c.filter((q, i) => c.findIndex(o => Math.abs(o[0] - q[0]) < 0.01 && Math.abs(o[1] - q[1]) < 0.01) === i);
+    }
+    return [[x, y]];
+  };
+  const symPick = (x, y, r) => {
+    if (sym === 'mirror' || sym === 'quad') { x = Math.abs(x); if (x < r * 0.35) x = 0; }
+    if (sym === 'quad') { y = Math.abs(y); if (y < r * 0.35) y = 0; }
+    return [x, y];
+  };
+  const fitsWin = (x, y, r) => {
+    const dw = sdRect(x, y, win);
+    return inset === null ? dw >= r * 0.15 : dw >= r - inset;
+  };
+  // ---- layer 1: on the band, squeezed together, never far outside
+  const target = Math.max(0, Math.round(+p.count));
+  const box = { x0: zone.x0 - spread, x1: zone.x1 + spread, y0: zone.y0 - spread, y1: zone.y1 + spread };
+  const zFor = r => T - (1 - puff) * r;                     // centre height: puff = share of the bubble above the band
+  const clash2 = (x, y, r) => { for (const b of out) if (Math.hypot(x - b[0], y - b[1]) < k * (r + b[3])) return true; return false; };
+  const touches2 = (x, y, r) => {
+    if (out.length < 6) return distRect(x, y, band) < r * 0.5;
+    for (const b of out) if (Math.hypot(x - b[0], y - b[1]) < (r + b[3]) * 0.97) return true;
+    return false;
+  };
+  const groupEnds = [];
+  let attempts = 0; const maxAttempts = p._maxAttempts || Math.max(target * 500 + 3000, 160000);
+  while (out.length < target && attempts++ < maxAttempts) {
+    let x = box.x0 + rnd() * (box.x1 - box.x0), y = box.y0 + rnd() * (box.y1 - box.y0);
+    let r = radius(x, y, rLo, rHi);
+    [x, y] = symPick(x, y, r);
+    // the bubble's outer edge may pass the zone by at most `spread`; outer bubbles must reach past the band edge
+    const over = Math.max(zone.x0 - (x - r), (x + r) - zone.x1, zone.y0 - (y - r), (y + r) - zone.y1);
+    if (over > spread) continue;
+    const cs = copies(x, y);
+    if (!cs.every(([a, b]) => fitsWin(a, b, r))) continue;
+    let bad = false;
+    for (let i = 0; i < cs.length && !bad; i++) for (let j = i + 1; j < cs.length; j++)
+      if (Math.hypot(cs[i][0] - cs[j][0], cs[i][1] - cs[j][1]) < k * 2 * r) { bad = true; break; }
+    if (bad || cs.some(([a, b]) => clash2(a, b, r))) continue;
+    if (!cs.every(([a, b]) => touches2(a, b, r))) continue;
+    for (const [a, b] of cs) out.push([a, b, zFor(r), r]);
+    groupEnds.push(out.length);
+  }
+  // public version: fill the frame, then keep a share of it (same first bubbles as a count-based design)
+  if (p.fillRatio) {
+    const want = Math.round(out.length * +p.fillRatio); let keep = 0;
+    for (const g of groupEnds) { if (g <= want) keep = g; else break; }
+    out.length = Math.max(groupEnds[0] || 0, keep);
+  }
+  const layer1 = out.length;
+  // ---- pile layer: one layer of smaller bubbles settling into the hollows of the first layer
+  const L1 = out.slice();
+  const top = (x, y) => {               // height of the first-layer foam surface at (x, y)
+    let h = insideRect(x, y, band) ? T : 0;
+    for (const b of L1) { const d2 = (x - b[0]) ** 2 + (y - b[1]) ** 2; if (d2 < b[3] * b[3]) h = Math.max(h, b[2] + Math.sqrt(b[3] * b[3] - d2)); }
+    return h;
+  };
+  let l1Max = T; for (const b of L1) l1Max = Math.max(l1Max, b[2] + b[3]);
+  const pileTarget = Math.round(target * Math.max(0, +p.pile));
+  const pMax = Math.max(rLo, rLo + (rHi - rLo) * 0.45);
+  const capTop = l1Max + pMax * 1.1;    // piled bubbles rise at most about one small bubble higher
+  // one candidate (or its symmetric copies); returns the spheres or null
+  const tryPile = (x, y, r) => {
+    const cs = copies(x, y);
+    if (!cs.every(([a, b]) => fitsWin(a, b, r))) return null;
+    const placed = [];
+    for (const [a, b] of cs) {
+      const hc = top(a, b); let hmin = hc;
+      for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; hmin = Math.min(hmin, top(a + Math.cos(an) * r * 0.6, b + Math.sin(an) * r * 0.6)); }
+      if (hmin < T - 0.05) return null;                 // never over air
+      if (hc < T + r * 0.3) return null;                // on bubbles, not on bare band
+      const zc = hc + r * 0.45;                         // sinks about half into the foam below
+      if (zc + r > capTop) return null;
+      let touch = false;
+      for (const s of out.concat(placed)) {
+        const d = Math.hypot(a - s[0], b - s[1], zc - s[2]);
+        if (d < 0.75 * (r + s[3]) && d < Math.max(r, s[3])) return null;   // swallowed
+        if (d < 0.62 * (r + s[3])) return null;         // too squeezed against another
+        if (d < r + s[3]) touch = true;
+      }
+      if (!touch) return null;
+      placed.push([a, b, zc, r, hc]);
+    }
+    return placed;
+  };
+  let piled = 0; attempts = 0; const maxPile = p._maxAttempts || (pileTarget * 400 + 3000);
+  while (piled < pileTarget && attempts < maxPile) {
+    // try a few spots and keep the lowest one: bubbles settle into hollows
+    let best = null;
+    for (let k2 = 0; k2 < 6; k2++) {
+      attempts++;
+      let x = band.x0 + rnd() * (band.x1 - band.x0), y = band.y0 + rnd() * (band.y1 - band.y0);
+      const r = radius(x, y, rLo, pMax);
+      [x, y] = symPick(x, y, r);
+      const pl = tryPile(x, y, r);
+      if (pl && (!best || pl[0][4] < best[0][4])) best = pl;
+    }
+    if (!best) continue;
+    for (const s of best) out.push(s.slice(0, 4));
+    piled += best.length;
+  }
+  // optional pearl row hugging the window edge
+  const pearls = [];
+  if (p.pearls) {
+    const pr = +p.pearlR, off = pr * 0.85;
+    const R = { x0: win.x0 - off, x1: win.x1 + off, y0: win.y0 - off, y1: win.y1 + off };
+    const edge = (ax, ay, bx, by) => {
+      const len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / (2 * pr * 0.98)));
+      for (let i = 0; i < n; i++) pearls.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n, T, pr]);
+    };
+    edge(R.x0, R.y0, R.x1, R.y0); edge(R.x1, R.y0, R.x1, R.y1); edge(R.x1, R.y1, R.x0, R.y1); edge(R.x0, R.y1, R.x0, R.y0);
+  }
+  return { bubbles: out, pearls, layer1, piled, rFit };
+}
+
+function buildFrame(wasm, params) {
+  const p = Object.assign({}, DEFAULTS, params);
+  const { Manifold } = wasm;
+  const L = layout(p);
+  const T = Math.max(2.6, +p.base);
+  // old designs stored a segment count (20/32/48); now it is a facet size in mm
+  const facet = +p.segments > 5 ? 0.3 : Math.max(0.15, +p.segments || 0.3);
+  const segsFor = r => Math.max(16, Math.min(192, Math.round(2 * Math.PI * r / facet / 4) * 4));
+  const { bubbles, pearls, layer1, piled, rFit } = placeBubbles(p, L);
+  // every temporary shape lives in WebAssembly memory and must be freed, or the engine runs out after a few dozen builds
+  const junk = [];
+  const t = m => { junk.push(m); return m; };
+  try {
+    const box = (r, z0, z1) => t(t(Manifold.cube([r.x1 - r.x0, r.y1 - r.y0, z1 - z0])).translate([r.x0, r.y0, z0]));
+    const cyl = (h, r, s, x, y, z) => t(t(Manifold.cylinder(h, r, r, s)).translate([x, y, z]));
+    const parts = [box(L.band, 0, T)];
+    // "teardrop" bubble: a sphere with a 45° cone underneath, so nothing overhangs more than 45°
+    const bub = (x, y, zc, r) => {
+      const s = segsFor(r);
+      return t(Manifold.hull([t(t(Manifold.sphere(r, s)).translate([x, y, zc])), [x, y, zc - r * Math.SQRT2]]));
+    };
+    for (const [x, y, zc, r] of bubbles) parts.push(bub(x, y, zc, r));
+    for (const [x, y, zc, r] of pearls) parts.push(bub(x, y, zc, r));
+    let F = t(t(Manifold.union(parts)).trimByPlane([0, 0, 1], 0));
+    // window: clean edge = exact rectangle; bubbly = bubbles may reach over the card by innerOverlap
+    const w = L.win, io = p.innerEdge === 'bubbly' ? +p.innerOverlap : 0;
+    const winCut = { x0: w.x0 + io, x1: w.x1 - io, y0: w.y0 + io, y1: w.y1 - io };
+    const cuts = [box(p.innerEdge === 'bubbly' ? winCut : w, -1, 200)];
+    if (p.innerEdge === 'bubbly') {
+      // keep the solid band itself out of the window
+      const feet = t(Manifold.union(bubbles.concat(pearls).map(([x, y, zc, r]) => cyl(T + 0.01, r, 24, x, y, -0.005))));
+      F = t(F.subtract(t(box(w, -1, T + 0.001).subtract(feet))));
+    }
+    for (const [x, y] of L.pegs) cuts.push(cyl(L.HOLE_D + 1, L.HOLE_R, 32, x, y, -1));
+    if (L.hang) cuts.push(box(L.hang, -1, L.hang.d));
+    let mesh = null;
+    if (L.mesh) {
+      F = t(F.subtract(t(Manifold.union(cuts))));
+      // built-in stitching panel: flat on the bed, square holes on a regular grid, solid margin around
+      const area = p.innerEdge === 'bubbly' ? winCut : w, mg = Math.max(0.5, +p.meshMargin), pitch = Math.max(1, +p.meshPitch), hole = pitch * 0.6;
+      const ax = (area.x1 - area.x0) - 2 * mg, ay = (area.y1 - area.y0) - 2 * mg;
+      const nx = Math.max(0, Math.floor((ax - hole) / pitch) + 1), ny = Math.max(0, Math.floor((ay - hole) / pitch) + 1);
+      const cxm = (area.x0 + area.x1) / 2, cym = (area.y0 + area.y1) / 2, sx = cxm - (nx - 1) * pitch / 2, sy = cym - (ny - 1) * pitch / 2;
+      const mt = Math.max(0.6, +p.meshThick);
+      let panel = box(w, 0, mt);
+      if (nx > 0 && ny > 0) {
+        const holes = [];
+        for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+          const x = sx + i * pitch, y = sy + j * pitch;
+          holes.push(t(t(Manifold.cube([hole, hole, mt + 2])).translate([x - hole / 2, y - hole / 2, -1])));
+        }
+        panel = t(panel.subtract(t(Manifold.union(holes))));
+      }
+      F = Manifold.union([F, panel]);                  // final frame: not in junk
+      mesh = { cols: nx, rows: ny, pitch, hole, thick: mt };
+    } else {
+      F = F.subtract(t(Manifold.union(cuts)));          // final frame: not in junk
+    }
+    if (L.mesh) {
+      const fb = F.boundingBox();
+      return { frame: F, plate: null, layout: L, bubbles, pearls, info: {
+        W: L.W, H: L.H, bubbles: bubbles.length, layer1, piled, rFit, target: Math.round(+p.count), pearls: pearls.length,
+        size: [fb.max[0] - fb.min[0], fb.max[1] - fb.min[1], fb.max[2] - fb.min[2]], grams: F.volume() * 1.24 / 1000, plateGrams: 0,
+        tris: F.numTri(), glue: false, mesh } };
+    }
+    // back plate (prints flat, pegs up)
+    const pl = L.plate, B = L.BASEP, G = +p.slot;
+    let P = t(Manifold.union([box(pl, 0, B), t(box(pl, B, B + G).subtract(box({ x0: -L.px, x1: L.px, y0: L.pb, y1: pl.y1 + 1 }, B - 0.1, B + G + 1)))]));
+    P = L.pegs.length ? Manifold.union([P, ...L.pegs.map(([x, y]) => cyl(L.PEG_H + 0.01, L.PEG_R, 96, x, y, B + G - 0.01))])
+                      : P.translate([0, 0, 0]);       // final plate: a fresh object, not in junk
+    const fb = F.boundingBox();
+    const info = {
+      W: L.W, H: L.H, bubbles: bubbles.length, layer1, piled, rFit, target: Math.round(+p.count), pearls: pearls.length,
+      size: [fb.max[0] - fb.min[0], fb.max[1] - fb.min[1], fb.max[2] - fb.min[2]],
+      grams: F.volume() * 1.24 / 1000, plateGrams: P.volume() * 1.24 / 1000,
+      tris: F.numTri() + P.numTri(), glue: !L.pegs.length,
+    };
+    return { frame: F, plate: P, layout: L, info, bubbles, pearls };
+  } finally {
+    for (const m of junk) { try { m.delete(); } catch (e) {} }
+  }
+}
+
+// ---- 3MF writer: slicer project (geometry + print profile), deflate-compressed ----
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(buf) { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function deflateRaw(u8) { try { const cs = new CompressionStream('deflate-raw'); const w = cs.writable.getWriter(); w.write(u8); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); } catch (e) { return null; } }
+async function makeZip(files) {   // same zip writer as the cross-stitch tool
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.bytes);
+    let comp = await deflateRaw(f.bytes), method = 8, data = comp;
+    if (!comp || comp.length >= f.bytes.length) { method = 0; data = f.bytes; }
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(8, method, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, f.bytes.length, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(10, method, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, f.bytes.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name); offset += 30 + name.length + data.length;
+  }
+  const cdStart = offset; let cdSize = 0; for (const c of central) cdSize += c.length;
+  const eocd = new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true); eocd.setUint16(8, files.length, true); eocd.setUint16(10, files.length, true); eocd.setUint32(12, cdSize, true); eocd.setUint32(16, cdStart, true);
+  const all = [...parts, ...central, new Uint8Array(eocd.buffer)]; let total = 0; for (const a of all) total += a.length;
+  const out = new Uint8Array(total); let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
+}
+const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+async function unpackProfile(b64) {
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+}
+// fuzzy skin (Karina's print 2026-11-17: much better than smooth walls). Set in the GLOBAL process so it shows in the slicer's
+// Process panel; the back plate gets fuzzy_skin none on its object and part, so its pegs and slot stay exact.
+// "external" = Contour: outer walls only — the window, peg holes and stitching holes stay exact. Never on the back plate (pegs / slot must fit).
+const FRAME_FUZZY = { fuzzy_skin: 'external', fuzzy_skin_mode: 'displacement', fuzzy_skin_noise_type: 'classic',
+  fuzzy_skin_point_distance: '0.3', fuzzy_skin_thickness: '0.2', fuzzy_skin_first_layer: '0' };
+const PLATE_SMOOTH = { fuzzy_skin: 'none' };
+// print profile: the embedded proven profile, one white PLA filament, chosen layer height
+async function frameProfile(target, layer, bbox, fuzzy) {
+  const d = await unpackProfile(target === 'bambu' ? BF_PROFILE_BAMBU : BF_PROFILE_SNAP);
+  const tl = (d.filament_colour || ['']).length, n = 1, col = ['#FFFFFF'];
+  for (const k of Object.keys(d)) { const v = d[k]; if (Array.isArray(v) && v.length === tl && tl > 1 && k !== 'flush_volumes_matrix' && k !== 'flush_volumes_vector') v.length = n; }
+  d.filament_colour = col.slice(); if ('default_filament_colour' in d) d.default_filament_colour = col.slice();
+  if ('filament_multi_colour' in d) d.filament_multi_colour = col.slice();
+  if ('filament_multi_colors' in d) d.filament_multi_colors = col.slice();
+  if (Array.isArray(d.inherits_group) && d.inherits_group.length === tl + 1) d.inherits_group = [d.inherits_group[0], ''];
+  if ('filament_self_index' in d) d.filament_self_index = ['1'];
+  for (const k of ['filament_dev_ams_drying_ams_limitations', 'filament_dev_ams_drying_temperature', 'filament_dev_ams_drying_time']) {
+    const v = d[k]; if (!Array.isArray(v) || tl < 2 || v.length % tl) continue; d[k] = v.slice(0, v.length / tl); }
+  if (Array.isArray(d.flush_volumes_vector)) d.flush_volumes_vector = ['140', '140'];
+  if (Array.isArray(d.flush_volumes_matrix)) d.flush_volumes_matrix = ['0'];
+  const CH = Object.assign({ layer_height: String(layer), enable_prime_tower: '0' }, fuzzy ? FRAME_FUZZY : {});
+  for (const k in CH) if (k in d) d[k] = CH[k];
+  if (Array.isArray(d.different_settings_to_system)) {
+    const dst = d.different_settings_to_system;
+    const cur = new Set((dst[0] || '').split(';').filter(Boolean)); Object.keys(CH).forEach(k => { if (k in d) cur.add(k); });
+    dst[0] = [...cur].sort().join(';');
+    if (dst.length > 3) d.different_settings_to_system = [dst[0], dst[1] || '', dst[dst.length - 1]];   // process, 1 filament, printer
+  }
+  return JSON.stringify(d, null, 4);
+}
+// items: [{manifold, name}], laid out side by side, centred on the bed; target 'snapmaker' | 'bambu'
+async function make3MF(items, target = 'snapmaker', layer = 0.12, gap = 8, fuzzy = false) {
+  const bed = target === 'bambu' ? 256 : 270;
+  const meshes = items.map(it => {
+    const m = it.manifold.getMesh(), np = m.numProp, v = m.vertProperties, t = m.triVerts;
+    const map = new Uint32Array(v.length / np); for (let i = 0; i < map.length; i++) map[i] = i;
+    if (m.mergeFromVert) for (let i = 0; i < m.mergeFromVert.length; i++) map[m.mergeFromVert[i]] = m.mergeToVert[i];
+    const bb = it.manifold.boundingBox();
+    return { m, np, v, t, map, name: it.name, x0: bb.min[0], y0: bb.min[1], w: bb.max[0] - bb.min[0], h: bb.max[1] - bb.min[1] };
+  });
+  const totalW = meshes.reduce((a, o) => a + o.w, 0) + gap * (meshes.length - 1);
+  let x = bed / 2 - totalW / 2; const bbox = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+  let objs = '', parents = '', build = '', cfg = '';
+  meshes.forEach((o, i) => {
+    const ox = x - o.x0, oy = bed / 2 - o.h / 2 - o.y0; x += o.w + gap;
+    bbox.x0 = Math.min(bbox.x0, ox + o.x0); bbox.x1 = Math.max(bbox.x1, ox + o.x0 + o.w); bbox.y0 = Math.min(bbox.y0, oy + o.y0); bbox.y1 = Math.max(bbox.y1, oy + o.y0 + o.h);
+    const vs = [], ts = [];
+    for (let k = 0; k < o.map.length; k++) vs.push(`<vertex x="${(o.v[k * o.np] + ox).toFixed(4)}" y="${(o.v[k * o.np + 1] + oy).toFixed(4)}" z="${o.v[k * o.np + 2].toFixed(4)}"/>`);
+    for (let k = 0; k < o.t.length; k += 3) ts.push(`<triangle v1="${o.map[o.t[k]]}" v2="${o.map[o.t[k + 1]]}" v3="${o.map[o.t[k + 2]]}"/>`);
+    const part = 10 + i, obj = 2 + i;
+    objs += `<object id="${part}" name="${xmlEsc(o.name)}" type="model" pid="1" pindex="0"><mesh><vertices>${vs.join('')}</vertices><triangles>${ts.join('')}</triangles></mesh></object>`;
+    parents += `<object id="${obj}" type="model"><components><component objectid="${part}"/></components></object>`;
+    build += `<item objectid="${obj}"/>`;
+    const meta = Object.entries(items[i].meta || {}).map(([k, v]) => `    <metadata key="${k}" value="${xmlEsc(v)}"/>\n`).join('');
+    const pmeta = meta.replace(/^    /gm, '      ');
+    cfg += `  <object id="${obj}">\n    <metadata key="name" value="${xmlEsc(o.name)}"/>\n    <metadata key="extruder" value="1"/>\n${meta}    <part id="${part}" subtype="normal_part">\n      <metadata key="name" value="${xmlEsc(o.name)}"/>\n      <metadata key="extruder" value="1"/>\n${pmeta}    </part>\n  </object>\n`;
+  });
+  const NS = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02', MNS = 'http://schemas.microsoft.com/3dmanufacturing/material/2015/02';
+  const model = `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="${NS}"${target === 'bambu' ? ' xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"' : ''} xmlns:m="${MNS}">${target === 'bambu' ? '<metadata name="Application">BambuStudio-02.08.02.61</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>' : ''}<metadata name="Title">Bubble frame</metadata><resources><m:basematerials id="1"><m:base name="Filament1" displaycolor="#FFFFFFFF"/></m:basematerials>${objs}${parents}</resources><build>${build}</build></model>`;
+  const mcfg = `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${cfg}</config>\n`;
+  const enc = new TextEncoder();
+  const ct = `<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="application/xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>`;
+  const proj = await frameProfile(target, layer, bbox, fuzzy);
+  const bytes = await makeZip([{ name: '[Content_Types].xml', bytes: enc.encode(ct) }, { name: '_rels/.rels', bytes: enc.encode(rels) }, { name: '3D/3dmodel.model', bytes: enc.encode(model) },
+    { name: 'Metadata/model_settings.config', bytes: enc.encode(mcfg) }, { name: 'Metadata/project_settings.config', bytes: enc.encode(proj) }]);
+  return { bytes, totalW, maxH: Math.max(...meshes.map(o => o.h)), bed };
+}
+
+// how many bubbles fit with the current sizes (quick estimate)
+function capacity(params) {
+  const p = Object.assign({}, DEFAULTS, params, { count: 2000, pile: 0, _maxAttempts: 160000, pearls: false });
+  return placeBubbles(p, layout(p)).layer1;
+}
+function largestFit(params) {
+  const p = Object.assign({}, DEFAULTS, params, { count: 0, pile: 0 });
+  return placeBubbles(p, layout(p)).rFit;
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { FORMATS, DEFAULTS, layout, placeBubbles, buildFrame, make3MF, capacity, largestFit, FRAME_FUZZY, PLATE_SMOOTH };
+
+</script>
+<script type="module">
+// ===== Bubble Frame Maker (public version) =====
+(async function () {
+  'use strict';
+  // ---------- links (change here) ----------
+  const LINKS = {
+    maker: 'Karina',
+    instagram: 'karina_pika',      // Instagram handle, without @
+    substack: 'https://karinasokolova.substack.com/',   // full Substack address, e.g. https://name.substack.com — empty = hidden
+  };
+  const $ = id => document.getElementById(id);
+  (function links() {
+    const ig = LINKS.instagram ? `https://www.instagram.com/${LINKS.instagram}/` : '';
+    $('instaLink').href = ig; $('instaLink').textContent = '@' + LINKS.instagram;
+    $('thanksInsta').style.display = ig ? '' : 'none';
+    if (LINKS.substack) $('subLink').href = LINKS.substack; else $('thanksSub').style.display = 'none';
+    $('credit').innerHTML = `Made by ${LINKS.maker}` + (ig ? ` · <a href="${ig}" target="_blank" rel="noopener">Instagram</a>` : '') + (LINKS.substack ? ` · <a href="${LINKS.substack}" target="_blank" rel="noopener">Newsletter</a>` : '') + ` · <a href="#" id="licLink">Licence</a>`;
+    $('licLink').addEventListener('click', e => { e.preventDefault(); const d = $('licence'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  })();
+  function showThanks() { $('thanks').style.display = 'flex'; }   // a little reminder after every download
+  const hideThanks = () => { $('thanks').style.display = 'none'; };
+  $('thanksClose').addEventListener('click', hideThanks);
+  $('thanks').addEventListener('click', e => { if (e.target.id === 'thanks') hideThanks(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideThanks(); });
+  const busy = $('busy');
+  busy.style.display = 'block'; busy.textContent = 'Loading…';
+  let wasm, mod;
+  async function startEngine() {
+    wasm = await mod.default({ locateFile: () => 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.4/manifold.wasm' });
+    wasm.setup();
+  }
+  try {
+    mod = await import('https://cdn.jsdelivr.net/npm/manifold-3d@3.5.4/manifold.js');
+    await startEngine();
+  } catch (e) { busy.textContent = 'Sorry, the 3D engine could not load (' + e.message + '). Please reload the page.'; return; }
+
+  // ---------- settings: everything proven is fixed, visitors change only the look ----------
+  const FIXED = { back: 'plate', pegs: true, hanger: true, count: 2000, fillRatio: 0.87, pile: 0 };
+  const LOOK0 = { format: 'aceo', orientation: 'portrait', width: DEFAULTS.width, size: 4.8, variety: 2.0,
+                  roundness: DEFAULTS.roundness, spacing: DEFAULTS.spacing, pile: 0, symmetry: DEFAULTS.symmetry,
+                  innerEdge: DEFAULTS.innerEdge, seed: DEFAULTS.seed };
+  const LOOK = Object.assign({}, LOOK0);
+  const STORE = 'bubbleframe_public_v1';
+  try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s) Object.assign(LOOK, s); } catch (e) {}
+  const LAYER = 0.12, FACET = 0.2;
+  function params(preview) {
+    const rMin = 2 * LOOK.size / (1 + LOOK.variety), rMax = rMin * LOOK.variety;
+    return Object.assign({}, DEFAULTS, FIXED, {
+      format: LOOK.format, orientation: LOOK.orientation, width: LOOK.width, rMin: +rMin.toFixed(2), rMax: +rMax.toFixed(2),
+      roundness: LOOK.roundness, spacing: LOOK.spacing, pile: LOOK.pile, symmetry: LOOK.symmetry, innerEdge: LOOK.innerEdge,
+      seed: LOOK.seed, segments: preview ? 0.8 : FACET });
+  }
+  const PUB_FORMATS = ['aceo', 'photo9x13', 'photo10x15', 'photo13x18', 'postcardA6', 'postcardUS', 'square10'];
+
+  // ---------- controls ----------
+  const fmt = $('format');
+  for (const k of PUB_FORMATS) { const o = document.createElement('option'); o.value = k; o.textContent = FORMATS[k].label; fmt.appendChild(o); }
+  const ranges = ['width', 'size', 'variety', 'roundness', 'spacing', 'pile'];
+  function syncUI() {
+    fmt.value = LOOK.format;
+    for (const id of ranges) $(id).value = LOOK[id];
+    $('width').parentElement.querySelector('output').textContent = LOOK.width + ' mm';
+    for (const id of ['orientation', 'symmetry', 'innerEdge']) $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === LOOK[id]));
+  }
+  fmt.addEventListener('change', () => {
+    LOOK.format = fmt.value;
+    const L = layout(params(true)); const s = Math.sqrt((L.W * L.H) / (63.5 * 88.9));
+    LOOK.width = +(LOOK0.width * Math.min(1.6, s)).toFixed(1); LOOK.size = +(LOOK0.size * Math.min(1.5, s)).toFixed(1);
+    refit = true; syncUI(); rebuild();
+  });
+  for (const id of ranges) $(id).addEventListener('input', () => { LOOK[id] = +$(id).value; syncUI(); rebuild(); });
+  for (const id of ['orientation', 'symmetry', 'innerEdge']) $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; LOOK[id] = b.dataset.v; if (id === 'orientation') refit = true; syncUI(); rebuild();
+  });
+  $('random').addEventListener('click', () => { LOOK.seed = 1 + Math.floor(Math.random() * 999998); rebuild(true); });
+  $('reset').addEventListener('click', () => { const f = LOOK.format, o = LOOK.orientation; Object.assign(LOOK, LOOK0); refit = true; syncUI(); rebuild(true); });
+  // colour (preview only)
+  let colorHex = '#efebe4';
+  $('colors').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    colorHex = b.dataset.c; $('colors').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); applyMaterial(); render();
+  });
+  $('colorPick').addEventListener('input', e => { colorHex = e.target.value; $('colors').querySelectorAll('button').forEach(x => x.classList.remove('on')); applyMaterial(); render(); });
+  // own image
+  let cardImage = null;
+  $('cardImgBtn').addEventListener('click', () => $('cardImg').click());
+  $('cardImg').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image(); img.onload = () => { cardImage = img; $('cardImgClear').style.display = ''; $('cardImgBtn').textContent = 'Change the image…'; updateCard(); render(); };
+    img.src = URL.createObjectURL(f);
+  });
+  $('cardImgClear').addEventListener('click', () => { cardImage = null; $('cardImg').value = ''; $('cardImgClear').style.display = 'none'; $('cardImgBtn').textContent = 'Add your image to the frame…'; updateCard(); render(); });
+
+  // ---------- 3D preview ----------
+  const canvas = $('view');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setClearColor(0xefeae3, 1);
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000);
+  scene.add(new THREE.HemisphereLight(0xfff8ee, 0x8a8076, 0.45));
+  const key = new THREE.DirectionalLight(0xffffff, 0.85); key.position.set(-120, 160, 260); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xdfe9ff, 0.35); rim.position.set(160, -80, 120); scene.add(rim);
+  const back = new THREE.DirectionalLight(0xffffff, 0.8); back.position.set(-90, 140, -220); scene.add(back);
+  (function () {
+    const pm = new THREE.PMREMGenerator(renderer); const env = new THREE.Scene();
+    const c = document.createElement('canvas'); c.width = 64; c.height = 32; const x = c.getContext('2d');
+    const gr = x.createLinearGradient(0, 0, 0, 32); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.5, '#d9d2c8'); gr.addColorStop(1, '#5a524b');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 32);
+    env.add(new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide })));
+    scene.environment = pm.fromScene(env, 0.04).texture;
+  })();
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0xefebe4, metalness: 0, roughness: .6 });
+  const frameMesh = new THREE.Mesh(new THREE.BufferGeometry(), frameMat); scene.add(frameMesh);
+  // back plate shown slightly pulled out behind the frame, so visitors see there is a back
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0x9a9088, metalness: 0, roughness: .8, envMapIntensity: .35 });
+  const plateMesh = new THREE.Mesh(new THREE.BufferGeometry(), plateMat); scene.add(plateMesh);
+  const PLATE_GAP = 18;
+  const cardTex = new THREE.CanvasTexture(document.createElement('canvas')); cardTex.encoding = THREE.sRGBEncoding;
+  const cardMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: cardTex, roughness: .9, envMapIntensity: .3 })); scene.add(cardMesh);
+  function applyMaterial() {
+    const gold = colorHex.toLowerCase() === '#c9a24a';
+    frameMat.color.set(colorHex); frameMat.color.convertSRGBToLinear();
+    frameMat.metalness = gold ? .85 : 0; frameMat.roughness = gold ? .32 : .6; frameMat.envMapIntensity = gold ? 1 : .35; frameMat.needsUpdate = true;
+    // back plate: same filament, a touch darker so it reads as a separate piece
+    plateMat.color.copy(frameMat.color).multiplyScalar(.78); plateMat.metalness = frameMat.metalness; plateMat.roughness = frameMat.roughness; plateMat.envMapIntensity = frameMat.envMapIntensity; plateMat.needsUpdate = true;
+  }
+  function updateCard() {
+    if (!LAST) return; const L = LAST.layout;
+    const c = cardTex.image, W = 512, H = Math.round(512 * L.H / L.W); c.width = W; c.height = H; const x = c.getContext('2d');
+    if (cardImage) {
+      const im = cardImage, s = Math.max(W / im.width, H / im.height);
+      x.drawImage(im, (W - im.width * s) / 2, (H - im.height * s) / 2, im.width * s, im.height * s);
+    } else {
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#24456a'); g.addColorStop(1, '#9ec3df'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const r = mulberry32(7); x.fillStyle = 'rgba(255,255,255,.85)';
+      for (let i = 0; i < 90; i++) { x.beginPath(); x.arc(r() * W, r() * H, 1 + r() * 4, 0, 7); x.fill(); }
+      x.fillStyle = '#f4f7fa'; x.beginPath(); x.moveTo(0, H); x.quadraticCurveTo(W * .35, H * .72, W, H * .82); x.lineTo(W, H); x.fill();
+      x.fillStyle = '#2f5d47'; for (const [cx, h] of [[.3, .32], [.55, .24], [.75, .36]]) { x.beginPath(); x.moveTo(W * cx, H * (1 - h - .12)); x.lineTo(W * cx - W * .09, H * .9); x.lineTo(W * cx + W * .09, H * .9); x.fill(); }
+    }
+    cardTex.needsUpdate = true;
+    cardMesh.geometry.dispose(); cardMesh.geometry = new THREE.PlaneGeometry(L.W, L.H);
+    cardMesh.position.set(0, L.pb + L.H / 2, -0.4);
+  }
+  function toGeometry(man) {
+    const m = man.getMesh(), np = m.numProp, v = m.vertProperties, t = m.triVerts;
+    const nTri = t.length / 3, pos = new Float32Array(nTri * 9), nor = new Float32Array(nTri * 9), fn = new Float32Array(nTri * 3);
+    for (let i = 0; i < nTri; i++) {
+      const a = t[3 * i] * np, b = t[3 * i + 1] * np, c = t[3 * i + 2] * np;
+      const ux = v[b] - v[a], uy = v[b + 1] - v[a + 1], uz = v[b + 2] - v[a + 2], wx = v[c] - v[a], wy = v[c + 1] - v[a + 1], wz = v[c + 2] - v[a + 2];
+      let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1;
+      fn[3 * i] = nx / l; fn[3 * i + 1] = ny / l; fn[3 * i + 2] = nz / l;
+    }
+    const nv = v.length / np, adj = Array.from({ length: nv }, () => []);
+    for (let i = 0; i < nTri; i++) for (let k = 0; k < 3; k++) adj[t[3 * i + k]].push(i);
+    const cosT = Math.cos(40 * Math.PI / 180);
+    for (let i = 0; i < nTri; i++) for (let k = 0; k < 3; k++) {
+      const vi = t[3 * i + k]; let sx = 0, sy = 0, sz = 0;
+      for (const j of adj[vi]) { const d = fn[3 * i] * fn[3 * j] + fn[3 * i + 1] * fn[3 * j + 1] + fn[3 * i + 2] * fn[3 * j + 2]; if (d >= cosT) { sx += fn[3 * j]; sy += fn[3 * j + 1]; sz += fn[3 * j + 2]; } }
+      const l = Math.hypot(sx, sy, sz) || 1, o = 9 * i + 3 * k;
+      pos[o] = v[vi * np]; pos[o + 1] = v[vi * np + 1]; pos[o + 2] = v[vi * np + 2]; nor[o] = sx / l; nor[o + 1] = sy / l; nor[o + 2] = sz / l;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    return g;
+  }
+  const orb = { theta: 0, phi: 0, dist: 260, target: new THREE.Vector3() };
+  function setView(n) {
+    if (n === 'front') { orb.theta = 0; orb.phi = 0; } if (n === 'angle') { orb.theta = -1.0; orb.phi = 0.32; } if (n === 'back') { orb.theta = Math.PI; orb.phi = 0.05; }
+    render();
+  }
+  document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, t: orb.theta, p: orb.phi }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { if (!drag) return; orb.theta = drag.t - (e.clientX - drag.x) * 0.008; orb.phi = Math.max(-1.4, Math.min(1.4, drag.p + (e.clientY - drag.y) * 0.008)); render(); });
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); orb.dist = Math.max(60, Math.min(1500, orb.dist * Math.exp(e.deltaY * 0.001))); render(); }, { passive: false });
+  function render() {
+    const r = canvas.getBoundingClientRect(); const w = Math.max(1, r.width), h = Math.max(1, r.height);
+    if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    const cp = Math.cos(orb.phi);
+    camera.position.set(orb.target.x + orb.dist * Math.sin(orb.theta) * cp, orb.target.y + orb.dist * Math.sin(orb.phi), orb.target.z + orb.dist * Math.cos(orb.theta) * cp);
+    camera.lookAt(orb.target); renderer.render(scene, camera);
+  }
+  window.addEventListener('resize', render);
+
+  // ---------- build ----------
+  let LAST = null, timer = null, refit = true;
+  function rebuild(now) { clearTimeout(timer); busy.textContent = 'Building…'; busy.style.display = 'block'; timer = setTimeout(doBuild, now ? 10 : 250); }
+  function doBuild() {
+    let res;
+    try { res = buildFrame(wasm, params(true)); }
+    catch (e) {
+      console.error(e);
+      if (!doBuild.retrying) { doBuild.retrying = true; LAST = null; busy.textContent = 'One moment…';
+        startEngine().then(() => doBuild()).catch(err => { busy.textContent = 'Error: ' + err.message; }).finally(() => { doBuild.retrying = false; }); return; }
+      busy.textContent = 'This combination could not be built. Try other settings.'; return;
+    }
+    if (LAST) { try { LAST.frame.delete(); if (LAST.plate) LAST.plate.delete(); } catch (e) {} }
+    LAST = res;
+    frameMesh.geometry.dispose(); frameMesh.geometry = toGeometry(res.frame);
+    plateMesh.geometry.dispose(); plateMesh.geometry = res.plate ? toGeometry(res.plate) : new THREE.BufferGeometry();
+    plateMesh.visible = !!res.plate;
+    plateMesh.position.set(0, 0, -(res.layout.BASEP + (+params(true).slot)) - PLATE_GAP);
+    updateCard(); applyMaterial();
+    const bb = res.frame.boundingBox();
+    if (refit) { const s = res.info.size, asp = canvas.clientWidth / Math.max(1, canvas.clientHeight); orb.dist = Math.max(s[1], s[0] / Math.max(.5, asp)) * 2.25 + 30; refit = false; }
+    orb.target.set(0, (bb.min[1] + bb.max[1]) / 2, 0);
+    showInfo(); render(); busy.style.display = 'none';
+    try { localStorage.setItem(STORE, JSON.stringify(LOOK)); } catch (e) {}
+  }
+  const BED = 256;
+  function fitsTogether() {
+    const i = LAST.info, pbb = LAST.plate.boundingBox(), pw = pbb.max[0] - pbb.min[0];
+    return i.size[0] + 8 + pw <= BED - 4 && Math.max(i.size[1], pbb.max[1] - pbb.min[1]) <= BED - 4;
+  }
+  function showInfo() {
+    const i = LAST.info, L = LAST.layout;
+    const items = [`Picture ${L.W} × ${L.H} mm`, `Frame ${i.size[0].toFixed(0)} × ${i.size[1].toFixed(0)} × ${i.size[2].toFixed(1)} mm`, `≈ ${(i.grams + i.plateGrams).toFixed(0)} g of filament`];
+    const big = i.size[0] > BED - 4 || i.size[1] > BED - 4;
+    $('infobar').innerHTML = items.map(s => `<span>${s}</span>`).join('') + (big ? `<span class="warn">Larger than a 256 mm print bed: choose a narrower frame</span>` : '');
+    $('download').textContent = fitsTogether() ? 'Download 3MF for Bambu Studio' : 'Download 3MF for Bambu Studio (2 files)';
+  }
+
+  // ---------- download ----------
+  function save(bytes, name) {
+    const blob = new Blob([bytes], { type: 'model/3mf' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  let exporting = false;
+  $('download').addEventListener('click', async () => {
+    if (!LAST || exporting) return;
+    exporting = true; $('download').disabled = true; busy.textContent = 'Preparing your file…'; busy.style.display = 'block';
+    await new Promise(r => setTimeout(r, 30));
+    let fine = null;
+    try {
+      fine = buildFrame(wasm, params(false));
+      const base = 'bubble_frame_' + LOOK.format + (LOOK.orientation === 'landscape' ? '_landscape' : '') + '_' + LOOK.seed;
+      const frame = { manifold: fine.frame, name: 'Bubble frame', meta: FRAME_FUZZY }, plate = { manifold: fine.plate, name: 'Back plate', meta: PLATE_SMOOTH };
+      if (fitsTogether()) save((await make3MF([frame, plate], 'bambu', LAYER, 8, true)).bytes, base + '_Bambu.3mf');
+      else {
+        save((await make3MF([frame], 'bambu', LAYER, 8, true)).bytes, base + '_frame_Bambu.3mf');
+        await new Promise(r => setTimeout(r, 400));
+        save((await make3MF([plate], 'bambu', LAYER, 8, true)).bytes, base + '_back_Bambu.3mf');
+      }
+      showThanks();
+    } catch (e) { console.error(e); alert('Sorry, the download failed: ' + (e.message || e)); }
+    finally { if (fine) { try { fine.frame.delete(); fine.plate.delete(); } catch (e) {} } busy.style.display = 'none'; $('download').disabled = false; exporting = false; }
+  });
+
+  syncUI(); setView('angle'); rebuild(true);
+  window.__bubblePublic = { LOOK, get last() { return LAST; }, params };
+})();
+
+</script>
+</body>
+</html>
